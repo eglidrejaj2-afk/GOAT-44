@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#020b07" />
+  <title>Free Books</title>
+  <link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1024'/%3E%3Ctext x='32' y='44' font-size='42' text-anchor='middle' fill='%237dd3fc'%3Eg%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: dark;
+      /* Matrix Green is the first-visit default. Every palette below changes the whole interface. */
+      --bg: #020b07;
+      --bg-2: #071b11;
+      --panel: rgba(5, 29, 17, .86);
+      --panel-solid: #082719;
+      --panel-soft: rgba(16, 73, 42, .58);
+      --text: #eafff0;
+      --muted: #9bc8aa;
+      --accent: #38f889;
+      --accent-2: #00d68f;
+      --accent-3: #c0ff6b;
+      --line: rgba(93, 255, 157, .22);
+      --shadow: 0 20px 60px rgba(0, 0, 0, .38);
+      --card-glow: 0 0 30px rgba(56, 248, 137, .13);
+      --rain: #42ff91;
+      --rain-head: #d9ffe8;
+      --rain-trail: rgba(2, 11, 7, .19);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; scroll-behavior: smooth; }
+    body {
+      min-height: 100vh; margin: 0; color: var(--text);
+      background:
+        radial-gradient(ellipse at 15% 8%, color-mix(in srgb, var(--accent-2) 17%, transparent), transparent 32%),
+        radial-gradient(ellipse at 85% 18%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 30%),
+        linear-gradient(145deg, var(--bg), var(--bg-2));
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .15;
+      background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 42px 42px; mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+    button, input, select, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; }
+    .app { min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; z-index: 70; top: 0; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; padding: 12px clamp(12px, 3vw, 34px); border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: blur(18px);
+    }
+    .top-left, .top-right, .toolbar-group { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .top-right { justify-content: flex-end; }
+    .select-wrap { position: relative; }
+    .settings-control { position: relative; }
+    .settings-button { display: inline-flex; align-items: center; gap: 8px; font-weight: 750; }
+    .settings-button .gear { display: inline-block; font-size: 16px; transition: transform .35s ease; }
+    .settings-button[aria-expanded="true"] .gear { transform: rotate(55deg); }
+    .settings-panel {
+      position: absolute; z-index: 95; top: calc(100% + 12px); left: 0; width: min(370px, calc(100vw - 24px));
+      padding: 17px; border: 1px solid var(--line); border-radius: 20px;
+      background: color-mix(in srgb, var(--panel-solid) 94%, #000 6%); box-shadow: 0 24px 75px rgba(0,0,0,.58);
+      backdrop-filter: blur(22px); opacity: 0; visibility: hidden; pointer-events: none;
+      transform: translateY(-8px) scale(.98); transform-origin: top left;
+      transition: opacity .18s ease, transform .18s ease, visibility .18s;
+    }
+    .settings-panel.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
+    .settings-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .settings-panel-head h3 { margin: 0; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+    .settings-panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .settings-close { width: 30px; height: 30px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: var(--panel-soft); }
+    .theme-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+    .theme-choice {
+      min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px; text-align: left;
+      border: 1px solid var(--line); border-radius: 13px; color: var(--text); background: rgba(255,255,255,.025);
+      transition: transform .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .theme-choice:hover { transform: translateY(-2px); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+    .theme-choice[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--panel-solid)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 20px color-mix(in srgb, var(--accent) 10%, transparent); }
+    .theme-swatch { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 9px; border: 1px solid rgba(255,255,255,.24); box-shadow: inset 0 0 12px rgba(255,255,255,.12); }
+    .theme-choice-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .theme-choice-copy strong { font-size: 12px; }
+    .theme-choice-copy small { color: var(--muted); font-size: 10px; }
+    .theme-check { color: var(--accent); font-weight: 900; opacity: 0; }
+    .theme-choice[aria-pressed="true"] .theme-check { opacity: 1; }
+    .settings-footnote { margin: 13px 1px 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .matrix-bg { position: absolute; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; opacity: .46; }
+    #browserView { position: relative; isolation: isolate; overflow: hidden; }
+    #browserView::before { content: ""; position: absolute; z-index: 0; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 58%); }
+    #browserView .home-wrap { position: relative; z-index: 1; }
+    select, .small-btn, .nav-btn, .filter-btn, .random-btn, .action-btn {
+      border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: var(--panel-soft);
+      padding: 9px 12px; outline: none; transition: border-color .18s, background .18s, transform .18s;
+    }
+    select { cursor: pointer; max-width: 190px; }
+    select:focus, input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+    option { background: var(--panel-solid); color: var(--text); }
+    button { cursor: pointer; }
+    .small-btn:hover, .nav-btn:hover, .filter-btn:hover, .random-btn:hover, .action-btn:hover { border-color: color-mix(in srgb, var(--accent) 70%, white); background: color-mix(in srgb, var(--accent) 16%, var(--panel-solid)); transform: translateY(-1px); }
+    .nav-btn.active, .filter-btn.active { background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 24%, var(--panel-solid)), color-mix(in srgb, var(--accent-2) 22%, var(--panel-solid))); border-color: color-mix(in srgb, var(--accent) 56%, var(--line)); }
+    .hide-btn { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+    .custom-tab-fields { display: none; align-items: center; gap: 7px; }
+    .custom-tab-fields.visible { display: flex; }
+    .custom-tab-fields input, .search-input, .notes-textarea {
+      background: rgba(5, 10, 25, .48); color: var(--text); border: 1px solid var(--line); border-radius: 12px; outline: none;
+    }
+    .custom-tab-fields input { width: 148px; padding: 9px 10px; }
+    main { width: min(1180px, calc(100% - 30px)); margin: 0 auto; flex: 1; }
+    .view { display: none; min-height: calc(100vh - 76px); padding: clamp(26px, 5vw, 64px) 0 28px; }
+    .view.active { display: block; animation: viewIn .28s ease both; }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .home-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: clamp(20px, 7vh, 70px); }
+    .clock { font-size: clamp(15px, 2vw, 19px); letter-spacing: .18em; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 16px; }
+    .hero-title { margin: 0; font-size: clamp(58px, 11vw, 112px); line-height: .98; letter-spacing: -.075em; font-weight: 950;
+      background: linear-gradient(110deg, #f3fff7 3%, var(--accent) 38%, var(--accent-2) 72%, var(--accent-3));
+      -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 26px color-mix(in srgb, var(--accent) 34%, transparent));
+    }
+    .hero-subtitle { margin: 16px 0 28px; color: var(--muted); letter-spacing: .1em; font-size: 12px; text-transform: uppercase; }
+    .search-form { width: min(720px, 100%); display: flex; gap: 9px; padding: 8px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line)); background: color-mix(in srgb, var(--panel-solid) 82%, transparent); box-shadow: var(--shadow), 0 0 38px color-mix(in srgb, var(--accent) 15%, transparent), inset 0 1px rgba(255,255,255,.035); backdrop-filter: blur(14px); }
+    .search-input { flex: 1; min-width: 0; border: 0; padding: 15px 16px; background: transparent; font-size: 16px; }
+    .search-submit { border: 0; border-radius: 13px; padding: 0 23px; color: #031109; font-weight: 850; background: linear-gradient(115deg, var(--accent), var(--accent-2)); box-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 20%, transparent); }
+    .search-submit:hover { filter: brightness(1.1); }
+    .shortcuts { display: grid; grid-template-columns: repeat(6, minmax(76px, 1fr)); gap: clamp(10px, 2.2vw, 22px); width: min(720px, 100%); margin: 32px auto 27px; }
+    .shortcut { color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; background: none; border: 0; padding: 0; min-width: 0; }
+    .shortcut-icon { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; font-size: 28px; border: 1px solid var(--line); background: linear-gradient(145deg, var(--panel-solid), color-mix(in srgb, var(--accent) 15%, var(--panel-solid))); box-shadow: var(--card-glow); transition: transform .2s, box-shadow .2s; }
+    .shortcut:hover .shortcut-icon { transform: translateY(-5px) scale(1.04); box-shadow: 0 8px 28px color-mix(in srgb, var(--accent) 23%, transparent); }
+    .shortcut-label { font-size: 12px; color: var(--muted); }
+    .tip-banner { display: inline-flex; align-items: center; gap: 9px; padding: 11px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-soft); color: var(--muted); font-size: 13px; }
+    .tip-banner kbd { padding: 3px 7px; color: var(--text); border: 1px solid var(--line); border-radius: 6px; background: rgba(0,0,0,.18); font-family: inherit; }
+    .credit { text-align: center; margin: 48px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 21px; }
+    .section-heading h2 { font-size: clamp(27px, 4vw, 38px); margin: 0; letter-spacing: -.045em; }
+    .section-heading p { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
+    .games-tools { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+    .games-search-row { display: flex; gap: 10px; }
+    .games-search-row .search-input { border: 1px solid var(--line); border-radius: 13px; background: rgba(5, 10, 25, .4); }
+    .random-btn { white-space: nowrap; background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 23%, var(--panel-solid)), color-mix(in srgb, var(--accent-2) 22%, var(--panel-solid))); }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .filter-btn { font-size: 12px; padding: 8px 12px; color: var(--muted); }
+    .game-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .game-card { min-width: 0; position: relative; display: flex; flex-direction: column; min-height: 184px; padding: 17px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(145deg, var(--panel), color-mix(in srgb, var(--panel-solid) 84%, transparent)); box-shadow: var(--card-glow); transition: transform .2s, border-color .2s, box-shadow .2s; }
+    .game-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 53%, var(--line)); box-shadow: var(--shadow), var(--card-glow); }
+    .game-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
+    .game-icon { width: 47px; height: 47px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 14px; font-size: 25px; background: color-mix(in srgb, var(--accent) 12%, var(--panel-solid)); border: 1px solid var(--line); }
+    .favorite-btn { border: 0; background: transparent; color: #71809f; font-size: 23px; line-height: 1; padding: 0 2px; }
+    .favorite-btn.is-favorite { color: #facc15; text-shadow: 0 0 12px rgba(250, 204, 21, .45); }
+    .game-card h3 { margin: 12px 0 6px; font-size: 16px; letter-spacing: -.02em; }
+    .game-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; flex: 1; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 13px; }
+    .tag { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); padding: 5px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+    .play-label { font-size: 11px; color: var(--muted); }
+    .game-card-link { color: inherit; text-decoration: none; display: flex; flex: 1; flex-direction: column; }
+    .empty-state { display: none; padding: 35px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 18px; }
+    .empty-state.visible { display: block; }
+    .notes-drawer { position: fixed; z-index: 35; right: 17px; top: 76px; width: min(390px, calc(100vw - 34px)); padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--panel-solid) 94%, black); box-shadow: var(--shadow); display: none; }
+    .notes-drawer.open { display: block; animation: viewIn .2s ease both; }
+    .notes-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .notes-head h3 { margin: 0; font-size: 16px; }
+    .notes-status { color: var(--muted); font-size: 11px; }
+    .notes-textarea { width: 100%; min-height: 230px; resize: vertical; padding: 12px; line-height: 1.5; }
+    .game-modal { display: none; position: fixed; z-index: 60; inset: 0; padding: 18px; place-items: center; background: rgba(2, 5, 14, .82); backdrop-filter: blur(12px); }
+    .game-modal.open { display: grid; }
+    .modal-panel { width: min(720px, 100%); max-height: min(90vh, 820px); overflow: auto; border: 1px solid var(--line); border-radius: 22px; background: var(--panel-solid); box-shadow: 0 25px 90px rgba(0,0,0,.55); padding: 18px; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .modal-head h2 { margin: 0; font-size: 21px; }
+    .modal-close { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); font-size: 22px; }
+    .game-instructions { color: var(--muted); font-size: 13px; margin: 0 0 13px; }
+    .game-hud { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; margin: 8px 0 12px; }
+    .game-hud strong { color: var(--text); }
+    .game-canvas { width: 100%; max-width: 560px; display: block; margin: 0 auto; border: 1px solid var(--line); border-radius: 14px; background: #060b18; touch-action: none; }
+    .username-overlay { display:none; position:fixed; z-index:120; inset:0; padding:18px; place-items:center; background:rgba(0,0,0,.78); backdrop-filter:blur(12px); }
+    .username-overlay.open { display:grid; }
+    .username-card { width:min(430px,100%); padding:28px; border:1px solid var(--accent); border-radius:26px; background:linear-gradient(145deg,var(--panel-solid),var(--bg)); box-shadow:0 25px 90px rgba(0,0,0,.65),0 0 35px color-mix(in srgb,var(--accent) 16%,transparent); text-align:center; }
+    .username-card h2 { margin:0 0 9px; font-size:clamp(22px,5vw,29px); color:var(--accent); }
+    .username-card p { margin:0 0 20px; color:var(--muted); line-height:1.5; }
+    .username-card input { width:100%; padding:14px 15px; border:1px solid var(--line); border-radius:15px; outline:none; color:var(--text); background:rgba(0,0,0,.25); }
+    .username-card button { width:100%; margin-top:12px; padding:13px; border:0; border-radius:15px; color:#031109; font-weight:850; background:linear-gradient(115deg,var(--accent),var(--accent-2)); }
+    .username-error { min-height:18px; margin-top:10px; color:#ff9b9b; font-size:12px; }
+    .modal-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+    .action-btn { padding: 9px 15px; }
+    .puzzle-board { width: min(390px, 100%); aspect-ratio: 1; margin: 8px auto; padding: 9px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; border-radius: 15px; background: #202b45; }
+    .tile { display: grid; place-items: center; min-width: 0; border-radius: 9px; font-size: clamp(17px, 5vw, 27px); font-weight: 850; background: #33415f; color: #f7faff; }
+    .tile[data-value="0"] { background: rgba(7, 12, 27, .42); }
+    .tile[data-value="2"] { background: #50617f; } .tile[data-value="4"] { background: #667b9f; }
+    .tile[data-value="8"] { background: #248eaa; } .tile[data-value="16"] { background: #2875bd; }
+    .tile[data-value="32"] { background: #6956bf; } .tile[data-value="64"] { background: #944eb7; }
+    .tile[data-value="128"], .tile[data-value="256"], .tile[data-value="512"] { background: #b98235; color: #fff; font-size: clamp(14px, 4vw, 22px); }
+    .tile[data-value="1024"], .tile[data-value="2048"] { background: #d0a52f; color: #1d2130; font-size: clamp(12px, 3.7vw, 20px); }
+    .reaction-pad { display: grid; place-items: center; min-height: 250px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: #c43b45; color: white; font-size: clamp(20px, 4vw, 29px); font-weight: 850; text-align: center; padding: 24px; user-select: none; cursor: pointer; }
+    .reaction-pad.ready { background: #16a36b; }
+    .reaction-pad.done { background: #235a91; }
+    .cover-screen { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; background: #fff; color: #172033; padding: 24px; }
+    .cover-card { width: min(500px, 100%); text-align: center; }
+    .cover-mark { width: 76px; height: 76px; display: grid; place-items: center; margin: 0 auto 19px; border-radius: 22px; color: white; font-size: 38px; font-weight: 900; background: linear-gradient(135deg, #4285f4, #8b5cf6); box-shadow: 0 12px 28px rgba(66, 133, 244, .25); }
+    .cover-title { font-family: Georgia, "Times New Roman", serif; font-size: clamp(40px, 9vw, 58px); font-weight: 500; letter-spacing: -.045em; margin: 0; }
+    .cover-copy { color: #627089; font-size: 14px; margin: 10px 0 28px; }
+    .cover-continue { border: 0; border-radius: 9px; padding: 13px 21px; color: #fff; background: #3367d6; font-weight: 700; box-shadow: 0 6px 16px rgba(51,103,214,.24); }
+    .cover-continue:hover { background: #2858bd; }
+    .cover-hidden { display: none; }
+    footer { padding: 0 15px 20px; text-align: center; color: var(--muted); font-size: 11px; opacity: .7; }
+
+    /* GOAT AI workspace */
+    .ai-shell { border:1px solid var(--line); border-radius:22px; overflow:hidden; background:color-mix(in srgb,var(--panel-solid) 80%,transparent); box-shadow:var(--shadow); }
+    .ai-top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 19px; border-bottom:1px solid var(--line); background:rgba(0,0,0,.12); }
+    .ai-brand { display:flex; align-items:center; gap:12px; }
+    .ai-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:14px; color:#031109; font-size:22px; font-weight:950; background:linear-gradient(135deg,var(--accent),var(--accent-2)); box-shadow:0 0 24px color-mix(in srgb,var(--accent) 25%,transparent); }
+    .ai-brand h3 { margin:0; font-size:17px; }
+    .ai-brand p { margin:3px 0 0; color:var(--muted); font-size:11px; }
+    .ai-status { color:var(--muted); font-size:10px; border:1px solid var(--line); border-radius:999px; padding:7px 10px; }
+    .ai-options { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 17px; border-bottom:1px solid var(--line); color:var(--muted); font-size:12px; }
+    .ai-options label { display:flex; align-items:center; gap:7px; cursor:pointer; }
+    .ai-options input { accent-color:var(--accent); }
+    .ai-memory-count { margin-left:auto; }
+    .ai-messages { min-height:350px; max-height:56vh; overflow:auto; display:flex; flex-direction:column; gap:14px; padding:20px; }
+    .ai-welcome { max-width:620px; margin:auto; text-align:center; color:var(--muted); line-height:1.65; }
+    .ai-welcome strong { display:block; margin-bottom:8px; color:var(--text); font-size:22px; }
+    .ai-message { max-width:min(86%,760px); padding:12px 14px; border:1px solid var(--line); border-radius:15px 15px 15px 5px; background:var(--panel-soft); overflow-wrap:anywhere; white-space:pre-wrap; line-height:1.55; font-size:13px; }
+    .ai-message.user { align-self:flex-end; border-radius:15px 15px 5px 15px; background:color-mix(in srgb,var(--accent) 13%,var(--panel-solid)); }
+    .ai-message .ai-message-label { display:block; margin-bottom:5px; color:var(--accent); font-size:10px; font-weight:850; letter-spacing:.08em; text-transform:uppercase; }
+    .ai-feedback { display:flex; gap:7px; margin-top:9px; }
+    .ai-feedback button { border:1px solid var(--line); border-radius:9px; padding:5px 9px; color:var(--muted); background:rgba(0,0,0,.12); font-size:11px; }
+    .ai-feedback button:hover { border-color:var(--accent); color:var(--text); }
+    .ai-compose { display:flex; gap:9px; padding:14px; border-top:1px solid var(--line); }
+    .ai-compose textarea { flex:1; min-width:0; min-height:52px; max-height:150px; resize:vertical; padding:13px 14px; border:1px solid var(--line); border-radius:13px; outline:none; color:var(--text); background:rgba(0,0,0,.2); }
+    .ai-send { align-self:stretch; padding:0 20px; border:0; border-radius:13px; color:#031109; font-weight:900; background:linear-gradient(115deg,var(--accent),var(--accent-2)); }
+    .ai-footnote { padding:0 16px 14px; color:var(--muted); font-size:10px; line-height:1.5; }
+    .ai-clear { border:1px solid var(--line); border-radius:9px; padding:6px 9px; color:var(--muted); background:transparent; font-size:11px; }
+    @media(max-width:620px) { .ai-message { max-width:96%; } .ai-compose { flex-direction:column; } .ai-send { min-height:43px; } .ai-memory-count { margin-left:0; } }
+
+    /* GOAT-44 chat workspace */
+    .chat-layout { display:grid; grid-template-columns:220px minmax(0,1fr); min-height:560px; overflow:hidden; border:1px solid var(--line); border-radius:22px; background:color-mix(in srgb,var(--panel-solid) 78%,transparent); box-shadow:var(--shadow); }
+    .chat-sidebar { padding:16px; border-right:1px solid var(--line); background:rgba(0,0,0,.12); }
+    .chat-brand { margin:0 0 18px; font-size:18px; font-weight:900; letter-spacing:-.04em; }
+    .chat-label { margin:18px 0 8px; color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .chat-room { display:flex; width:100%; gap:8px; align-items:center; padding:10px; margin:3px 0; border:1px solid transparent; border-radius:11px; color:var(--muted); background:transparent; text-align:left; }
+    .chat-room:hover,.chat-room.active { color:var(--text); border-color:var(--line); background:var(--panel-soft); }
+    .chat-main { min-width:0; display:flex; flex-direction:column; min-height:560px; }
+    .chat-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-bottom:1px solid var(--line); }
+    .chat-head h3 { margin:0; font-size:17px; }
+    .chat-head p { margin:4px 0 0; color:var(--muted); font-size:11px; }
+    .chat-messages { display:flex; flex:1; flex-direction:column; gap:12px; min-height:300px; max-height:520px; overflow:auto; padding:18px; }
+    .chat-empty { margin:auto; max-width:340px; color:var(--muted); text-align:center; line-height:1.6; }
+    .chat-message { max-width:min(78%,560px); padding:10px 12px; border:1px solid var(--line); border-radius:14px 14px 14px 4px; background:var(--panel-soft); overflow-wrap:anywhere; }
+    .chat-message.mine { align-self:flex-end; border-radius:14px 14px 4px 14px; background:color-mix(in srgb,var(--accent) 13%,var(--panel-solid)); }
+    .chat-message-meta { display:flex; gap:9px; align-items:center; margin-bottom:5px; color:var(--muted); font-size:10px; }
+    .chat-message-meta strong { color:var(--accent); font-size:11px; }
+    .chat-message p { margin:0; white-space:pre-wrap; line-height:1.5; font-size:13px; }
+    .chat-compose { display:flex; gap:9px; padding:14px; border-top:1px solid var(--line); }
+    .chat-compose input { min-width:0; flex:1; padding:12px 13px; border:1px solid var(--line); border-radius:12px; outline:none; color:var(--text); background:rgba(0,0,0,.18); }
+    .chat-send { padding:0 18px; border:0; border-radius:12px; color:#031109; font-weight:850; background:linear-gradient(115deg,var(--accent),var(--accent-2)); }
+    .chat-note { padding:0 15px 14px; color:var(--muted); font-size:10px; line-height:1.5; }
+    @media(max-width:620px) { .chat-layout { grid-template-columns: minmax(0,1fr); } .chat-sidebar { display:flex; flex-wrap:wrap; gap:5px; border-right:0; border-bottom:1px solid var(--line); } .chat-brand,.chat-label { width:100%; margin:4px 0; } .chat-room { width:auto; } .chat-main,.chat-layout { min-height:520px; } .chat-message { max-width:90%; } }
+    @media (max-width: 900px) { .game-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } .topbar { align-items: flex-start; } .top-left { max-width: 58%; } }
+    @media (max-width: 620px) {
+      .topbar { position: relative; flex-direction: column; align-items: stretch; }
+      .top-left, .top-right { max-width: none; justify-content: center; }
+      .top-left select { flex: 1; max-width: none; }
+      .settings-control { flex: 0 0 auto; }
+      .settings-button { padding: 9px 10px; }
+      .settings-panel { position: fixed; top: 126px; left: auto; right: 11px; width: min(370px, calc(100vw - 22px)); }
+      .custom-tab-fields { width: 100%; flex-wrap: wrap; }
+      .custom-tab-fields input { flex: 1; min-width: 110px; }
+      .top-right { display: grid; grid-template-columns: repeat(5, 1fr); }
+      .nav-btn { padding: 8px 5px; font-size: 11px; }
+      main { width: min(100% - 22px, 1180px); }
+      .view { min-height: auto; padding-top: 32px; }
+      .shortcuts { grid-template-columns: repeat(3, 1fr); row-gap: 20px; }
+      .shortcut-icon { width: 58px; height: 58px; }
+      .game-grid { grid-template-columns: 1fr; }
+      .games-search-row { flex-direction: column; }
+      .random-btn { padding: 11px; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .notes-drawer { top: 132px; right: 11px; }
+    }
+    @media (max-width: 400px) { .theme-choice-grid { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } .matrix-bg { opacity: .22; } }
+
+    /* Personalizable color palettes: all controls, cards, tabs, borders, and glows share these variables. */
+    [data-theme="blue"] { --bg:#050b19; --bg-2:#0b1d38; --panel:rgba(11,27,53,.88); --panel-solid:#10284a; --panel-soft:rgba(30,73,126,.55); --accent:#56b9ff; --accent-2:#647bff; --accent-3:#a5e3ff; --line:rgba(111,187,255,.22); --muted:#a7c3e2; --rain:#51bdff; --rain-head:#e1f6ff; --rain-trail:rgba(3,9,22,.19); }
+    [data-theme="pink"] { --bg:#160817; --bg-2:#2b0d29; --panel:rgba(48,13,47,.87); --panel-solid:#351333; --panel-soft:rgba(104,30,91,.55); --accent:#ff5bc8; --accent-2:#bd58ff; --accent-3:#ffc1ed; --line:rgba(255,146,220,.22); --muted:#d9afd0; --rain:#ff63d0; --rain-head:#fff0fa; --rain-trail:rgba(18,3,17,.19); }
+    [data-theme="purple"] { --bg:#0c071a; --bg-2:#1c1036; --panel:rgba(31,18,59,.88); --panel-solid:#21143e; --panel-soft:rgba(75,46,127,.55); --accent:#aa83ff; --accent-2:#6c7dff; --accent-3:#e1c7ff; --line:rgba(188,158,255,.22); --muted:#c0b2df; --rain:#b28cff; --rain-head:#f5eaff; --rain-trail:rgba(8,4,20,.2); }
+    [data-theme="emerald"] { --bg:#03140e; --bg-2:#092a1c; --panel:rgba(8,43,28,.88); --panel-solid:#0c3825; --panel-soft:rgba(24,89,55,.55); --accent:#32e6a0; --accent-2:#00b98a; --accent-3:#b2ffe0; --line:rgba(92,240,177,.22); --muted:#a2d2bc; --rain:#35e8a2; --rain-head:#e2fff2; --rain-trail:rgba(1,13,8,.2); }
+    [data-theme="orange"] { --bg:#170b05; --bg-2:#321708; --panel:rgba(53,27,12,.88); --panel-solid:#3b210e; --panel-soft:rgba(113,58,22,.55); --accent:#ff9b45; --accent-2:#ff5e45; --accent-3:#ffe0a6; --line:rgba(255,177,104,.22); --muted:#d8b99e; --rain:#ff9c4d; --rain-head:#fff2de; --rain-trail:rgba(17,7,2,.2); }
+    [data-theme="stealth"] { --bg:#090a0d; --bg-2:#1a1c21; --panel:rgba(27,29,34,.9); --panel-solid:#202329; --panel-soft:rgba(64,68,76,.55); --accent:#d5dbe5; --accent-2:#8d98aa; --accent-3:#fff; --line:rgba(210,220,235,.16); --muted:#a6acb8; --rain:#cbd5e1; --rain-head:#fff; --rain-trail:rgba(5,6,8,.2); }
+    [data-theme="cyber"] { --bg:#160817; --bg-2:#2b0d29; --panel:rgba(48,13,47,.87); --panel-solid:#351333; --panel-soft:rgba(104,30,91,.55); --accent:#ff5bc8; --accent-2:#bd58ff; --accent-3:#ffc1ed; --line:rgba(255,146,220,.22); --muted:#d9afd0; --rain:#ff63d0; --rain-head:#fff0fa; --rain-trail:rgba(18,3,17,.19); }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="top-left">
+        <select id="tabPreset" aria-label="Browser tab preset">
+          <option value="freebooks">Free Books (Default)</option>
+          <option value="docs">Google Docs</option>
+          <option value="classroom">Google Classroom</option>
+          <option value="slides">Google Slides</option>
+          <option value="sheets">Google Sheets</option>
+          <option value="drive">Google Drive</option>
+          <option value="gmail">Gmail</option>
+          <option value="khan">Khan Academy</option>
+          <option value="custom">Custom</option>
+        </select>
+        <div class="settings-control" id="settingsControl">
+          <button class="small-btn settings-button" id="settingsButton" type="button" aria-expanded="false" aria-controls="settingsPanel">
+            <span class="gear" aria-hidden="true">⚙</span> Settings
+          </button>
+          <section class="settings-panel" id="settingsPanel" aria-label="Personalize website colors">
+            <div class="settings-panel-head">
+              <div><h3>Personalize</h3><p>Choose an accent style for the whole goat-44 experience.</p></div>
+              <button class="settings-close" id="settingsClose" type="button" aria-label="Close settings">×</button>
+            </div>
+            <div class="theme-choice-grid" id="themeChoiceGrid">
+              <button class="theme-choice" type="button" data-theme-choice="matrix" aria-pressed="true">
+                <span class="theme-swatch" style="background:linear-gradient(135deg,#071b11,#38f889,#c0ff6b)"></span><span class="theme-choice-copy"><strong>Matrix Green</strong><small>Hacker green · default</small></span><span class="theme-check">✓</span>
+              </button>
+              <button class="theme-choice" type="button" data-theme-choice="blue" aria-pressed="false">
+                <span class="theme-swatch" style="background:linear-gradient(135deg,#07152c,#56b9ff,#647bff)"></span><span class="theme-choice-copy"><strong>Electric Blue</strong><small>Clean neon blue</small></span><span class="theme-check">✓</span>
+              </button>
+              <button class="theme-choice" type="button" data-theme-choice="pink" aria-pressed="false">
+                <span class="theme-swatch" style="background:linear-gradient(135deg,#210d25,#ff5bc8,#bd58ff)"></span><span class="theme-choice-copy"><strong>Neon Pink</strong><small>Hot pink and violet</small></span><span class="theme-check">✓</span>
+              </button>
+              <button class="theme-choice" type="button" data-theme-choice="purple" aria-pressed="false">
+                <span class="theme-swatch" style="background:linear-gradient(135deg,#150d2c,#aa83ff,#6c7dff)"></span><span class="theme-choice-copy"><strong>Purple Haze</strong><small>Deep violet glow</small></span><span class="theme-check">✓</span>
+              </button>
+              <button class="theme-choice" type="button" data-theme-choice="emerald" aria-pressed="false">
+                <span class="theme-swatch" style="background:linear-gradient(135deg,#06291b,#32e6a0,#00b98a)"></span><span class="theme-choice-copy"><strong>Emerald</strong><small>Rich green and teal</small></span><span class="theme-check">✓</span>
+              </button>
+              <button class="theme-choice" type="button" data-theme-choice="orange" aria-pressed="false">
+                <span class="theme-swatch" style="background:linear-gradient(135deg,#2a1308,#ff9b45,#ff5e45)"></span><span class="theme-choice-copy"><strong>Solar Orange</strong><small>Warm fire glow</small></span><span class="theme-check">✓</span>
+              </button>
+              <button class="theme-choice" type="button" data-theme-choice="stealth" aria-pressed="false">
+                <span class="theme-swatch" style="background:linear-gradient(135deg,#17191d,#d5dbe5,#697386)"></span><span class="theme-choice-copy"><strong>Stealth Silver</strong><small>Minimal black and silver</small></span><span class="theme-check">✓</span>
+              </button>
+            </div>
+            <p class="settings-footnote">Your color choice saves automatically on this device and will be restored next time you open goat-44.</p>
+          </section>
+        </div>
+        <div class="custom-tab-fields" id="customTabFields">
+          <input id="customTitle" type="text" maxlength="90" placeholder="Custom tab title" aria-label="Custom tab title" />
+          <input id="customIcon" type="url" placeholder="Icon URL" aria-label="Custom favicon URL" />
+          <button class="small-btn" id="applyCustomTab" type="button">Apply</button>
+        </div>
+      </div>
+      <nav class="top-right" aria-label="Main navigation">
+        <button class="nav-btn active" id="browserNav" type="button">Search Browser</button>
+        <button class="nav-btn" id="gamesNav" type="button">Games (30)</button>
+        <button class="nav-btn" id="notesNav" type="button" aria-expanded="false">Notes</button>
+        <button class="nav-btn" id="chatNav" type="button">Chat</button>
+        <button class="nav-btn" id="aiNav" type="button">GOAT AI</button>
+        <button class="nav-btn hide-btn" id="hideButton" type="button">Hide (~)</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="view active" id="browserView" aria-label="Search Browser">
+        <canvas class="matrix-bg" id="matrixRainCanvas" aria-hidden="true"></canvas>
+        <div class="home-wrap">
+          <div class="clock" id="clock">--:--:--</div>
+          <h1 class="hero-title">goat-44</h1>
+          <p class="hero-subtitle">Your new tab • Search • Play • Create</p>
+          <form class="search-form" id="searchForm" autocomplete="off">
+            <input class="search-input" id="webSearch" type="search" placeholder="Search the web with DuckDuckGo..." aria-label="Search the web" />
+            <button class="search-submit" type="submit">Search ↗</button>
+          </form>
+          <div class="shortcuts" aria-label="Quick launch games">
+            <button class="shortcut" type="button" data-launch="snake"><span class="shortcut-icon">🐍</span><span class="shortcut-label">Neon Snake</span></button>
+            <button class="shortcut" type="button" data-launch="2048"><span class="shortcut-icon">🔢</span><span class="shortcut-label">2048</span></button>
+            <button class="shortcut" type="button" data-launch="flappy"><span class="shortcut-icon">🐤</span><span class="shortcut-label">Cyber Flappy</span></button>
+            <a class="shortcut" href="https://dashnet.org" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon">🍪</span><span class="shortcut-label">Cookie Clicker</span></a>
+            <a class="shortcut" href="https://poki.com" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon">🎮</span><span class="shortcut-label">Poki</span></a>
+            <a class="shortcut" href="https://minecraft.net" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon">🧱</span><span class="shortcut-label">Minecraft Classic</span></a>
+          </div>
+          <div class="tip-banner"><span>💡</span><span>Quick hide shortcut:</span><kbd>~</kbd><span>brings back the cover screen.</span></div>
+          <div class="credit">Made by Egli</div>
+        </div>
+      </section>
+
+      <section class="view" id="gamesView" aria-label="Games Arcade">
+        <div class="section-heading">
+          <div><h2>Games Arcade <span style="color:var(--accent)">30</span></h2><p>Pick a game, save favorites, and jump right in.</p></div>
+          <div class="tag">5 Built-In • 25 Web Games</div>
+        </div>
+        <div class="games-tools">
+          <div class="games-search-row">
+            <input class="search-input" id="gameSearch" type="search" placeholder="Search games by name or description..." aria-label="Search games" />
+            <button class="random-btn" id="randomGame" type="button">🎲 Random Game</button>
+          </div>
+          <div class="filters" id="gameFilters" aria-label="Game categories">
+            <button class="filter-btn active" type="button" data-filter="All">All</button>
+            <button class="filter-btn" type="button" data-filter="Favorites">★ Favorites</button>
+            <button class="filter-btn" type="button" data-filter="Built-In">Built-In</button>
+            <button class="filter-btn" type="button" data-filter="Action">Action</button>
+            <button class="filter-btn" type="button" data-filter="Clicker/Idle">Clicker/Idle</button>
+            <button class="filter-btn" type="button" data-filter="Puzzle">Puzzle</button>
+            <button class="filter-btn" type="button" data-filter="Multiplayer">Multiplayer</button>
+          </div>
+        </div>
+        <div class="game-grid" id="gameGrid"></div>
+        <div class="empty-state" id="emptyGames">No games match that search. Try another name or category.</div>
+      </section>
+
+      <section class="view" id="chatView" aria-label="GOAT-44 Chat">
+        <div class="section-heading">
+          <div><h2>GOAT-44 Chat</h2><p>A simple chat space with channels.</p></div>
+          <span class="tag" id="chatConnectionStatus">USERNAME: CONNECTING</span>
+        </div>
+        <div class="chat-layout">
+          <aside class="chat-sidebar">
+            <div class="chat-brand">✦ goat-44</div>
+            <div class="chat-label">Your space</div>
+            <button class="chat-room active" type="button" data-chat-room="general"># general</button>
+            <button class="chat-room" type="button" data-chat-room="games"># games</button>
+            <button class="chat-room" type="button" data-chat-room="ideas"># ideas</button>
+            <div class="chat-label">Account</div>
+            <button class="small-btn" id="changeChatName" type="button">Change nickname</button>
+          </aside>
+          <div class="chat-main">
+            <header class="chat-head"><div><h3 id="chatRoomTitle"># general</h3><p id="chatNicknameLabel">Your username: Loading…</p></div><span class="tag">GOAT-44 account</span></header>
+            <div class="chat-messages" id="chatMessages" aria-live="polite"><div class="chat-empty">Welcome to GOAT-44 Chat. Choose a channel and send a message to try the chat preview.</div></div>
+            <form class="chat-compose" id="chatForm"><input id="chatInput" type="text" maxlength="500" placeholder="Message #general…" autocomplete="off" aria-label="Chat message" /><button class="chat-send" type="submit">Send</button></form>
+            <div class="chat-note" id="chatNote">Your username is saved to the GOAT-44 database. Chat messages are still saved only in this browser for now. Use a nickname, not your real name, and never share private information.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="aiView" aria-label="GOAT AI assistant">
+        <div class="section-heading">
+          <div><h2>GOAT AI <span style="color:var(--accent)">✦</span></h2><p>Ask questions, get help, and save corrections for later.</p></div>
+          <span class="tag">AI WORKSPACE</span>
+        </div>
+        <div class="ai-shell">
+          <div class="ai-top">
+            <div class="ai-brand"><div class="ai-mark">G</div><div><h3>GOAT AI</h3><p>Your research and learning assistant</p></div></div>
+            <span class="ai-status" id="goatAiStatus">SETUP NEEDED</span>
+          </div>
+          <div class="ai-options">
+            <span class="ai-memory-count" id="goatAiMemoryCount">0 saved corrections</span>
+            <button class="ai-clear" id="goatAiClear" type="button">Clear chat</button>
+          </div>
+          <div class="ai-messages" id="goatAiMessages" aria-live="polite">
+            <div class="ai-welcome"><strong>Welcome to GOAT AI 🐐</strong>Ask a question or explore a topic. When connected, GOAT AI can use feedback you give it to improve future answers.</div>
+          </div>
+          <form class="ai-compose" id="goatAiForm">
+            <textarea id="goatAiInput" maxlength="5000" placeholder="Ask GOAT AI anything..." aria-label="Message GOAT AI" required></textarea>
+            <button class="ai-send" id="goatAiSend" type="submit">Send ↗</button>
+          </form>
+          <div class="ai-footnote" id="goatAiFootnote">The AI service is not connected yet. Your correction memory is saved only in this browser. Website research and real AI replies will activate after a secure backend is configured. Never enter passwords or private information.</div>
+        </div>
+      </section>
+    </main>
+    <footer>goat-44 · A little place to search and play</footer>
+  </div>
+
+  <aside class="notes-drawer" id="notesDrawer" aria-label="Notes scratchpad">
+    <div class="notes-head"><h3>📝 Quick Notes</h3><span class="notes-status" id="notesStatus">Saved automatically</span></div>
+    <textarea class="notes-textarea" id="notesText" placeholder="Write something down... It saves on this device."></textarea>
+  </aside>
+
+  <div class="username-overlay" id="usernameOverlay" role="dialog" aria-modal="true" aria-labelledby="usernameTitle">
+    <form class="username-card" id="usernameForm">
+      <h2 id="usernameTitle">Welcome to GOAT-44 Chat</h2>
+      <p>Choose a nickname to get started! Use a nickname, not your real name.</p>
+      <input id="usernameInput" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="Enter your nickname..." autocomplete="nickname" required />
+      <button type="submit" id="usernameSubmit">Continue</button>
+      <div class="username-error" id="usernameError" role="status"></div>
+    </form>
+  </div>
+
+  <div class="game-modal" id="gameModal" role="dialog" aria-modal="true" aria-labelledby="modalGameTitle">
+    <div class="modal-panel">
+      <div class="modal-head"><h2 id="modalGameTitle">Game</h2><button class="modal-close" id="closeGame" type="button" aria-label="Close game">×</button></div>
+      <p class="game-instructions" id="gameInstructions"></p>
+      <div id="gameStage"></div>
+      <div class="modal-actions" id="gameActions"></div>
+    </div>
+  </div>
+
+  <div class="cover-screen" id="coverScreen">
+    <div class="cover-card">
+      <div class="cover-mark">B</div>
+      <h1 class="cover-title">Free Books</h1>
+      <p class="cover-copy">A simple digital library</p>
+      <button class="cover-continue" id="continueButton" type="button">Click Box to Continue</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const STORAGE = {
+        tab: 'goat44-tab-setting', theme: 'goat44-theme', notes: 'goat44-notes', favorites: 'goat44-favorites', chatName: 'goat44-chat-name', chatMessages: 'goat44-chat-messages'
+      };
+
+      const defaultIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1024'/%3E%3Ctext x='32' y='44' font-size='42' text-anchor='middle' fill='%237dd3fc'%3Eg%3C/text%3E%3C/svg%3E";
+      const tabPresets = {
+        freebooks: { title: 'Free Books', icon: defaultIcon },
+        docs: { title: 'Untitled document - Google Docs', icon: 'https://www.google.com/s2/favicons?sz=64&domain=docs.google.com' },
+        classroom: { title: 'Classes', icon: 'https://www.google.com/s2/favicons?sz=64&domain=classroom.google.com' },
+        slides: { title: 'Untitled presentation - Google Slides', icon: 'https://www.google.com/s2/favicons?sz=64&domain=slides.google.com' },
+        sheets: { title: 'Untitled spreadsheet - Google Sheets', icon: 'https://www.google.com/s2/favicons?sz=64&domain=sheets.google.com' },
+        drive: { title: 'My Drive - Google Drive', icon: 'https://www.google.com/s2/favicons?sz=64&domain=drive.google.com' },
+        gmail: { title: 'Inbox - Gmail', icon: 'https://www.google.com/s2/favicons?sz=64&domain=mail.google.com' },
+        khan: { title: 'Dashboard | Khan Academy', icon: 'https://www.google.com/s2/favicons?sz=64&domain=khanacademy.org' }
+      };
+
+      const games = [
+        { id: 'snake', name: 'Neon Snake', icon: '🐍', category: 'Built-In', desc: 'A glowing classic. Collect dots and avoid your tail.', builtin: true },
+        { id: '2048', name: '2048 Offline', icon: '🔢', category: 'Built-In', desc: 'Slide and combine tiles to reach 2048.', builtin: true },
+        { id: 'flappy', name: 'Cyber Flappy', icon: '🐤', category: 'Built-In', desc: 'Tap or press Space to fly through the neon gates.', builtin: true },
+        { id: 'brick', name: 'Brick Breaker', icon: '🧱', category: 'Built-In', desc: 'Move the paddle and bounce the ball into every brick.', builtin: true },
+        { id: 'reaction', name: 'Reaction Speed Test', icon: '⚡', category: 'Built-In', desc: 'Wait for green, then click as quickly as you can.', builtin: true },
+        { id: 'cookie', name: 'Cookie Clicker', icon: '🍪', category: 'Clicker/Idle', desc: 'Bake cookies and grow your cookie count.', url: 'https://dashnet.org' },
+        { id: 'minecraft', name: 'Minecraft Classic', icon: '🧱', category: 'Multiplayer', desc: 'A browser version of the block-building classic.', url: 'https://minecraft.net' },
+        { id: 'subway', name: 'Subway Surfers', icon: '🚇', category: 'Action', desc: 'Dash, dodge, and collect coins in an endless runner.', url: 'https://poki.com' },
+        { id: 'retro', name: 'Retro Bowl', icon: '🏈', category: 'Action', desc: 'An arcade-style football game with team management.', url: 'https://poki.com' },
+        { id: 'temple', name: 'Temple Run 2', icon: '🏃', category: 'Action', desc: 'Run, jump, and turn through a fast adventure.', url: 'https://poki.com' },
+        { id: 'stickman', name: 'Stickman Hook', icon: '🪝', category: 'Action', desc: 'Swing from point to point and keep your momentum.', url: 'https://poki.com' },
+        { id: 'drive', name: 'Drive Mad', icon: '🚙', category: 'Action', desc: 'Balance your vehicle across tricky courses.', url: 'https://poki.com' },
+        { id: 'monkey', name: 'Monkey Mart', icon: '🐒', category: 'Clicker/Idle', desc: 'Run a busy little supermarket as a monkey.', url: 'https://poki.com' },
+        { id: 'run3', name: 'Run 3', icon: '🛸', category: 'Action', desc: 'Navigate a space tunnel full of gaps and turns.', url: 'https://coolmathgames.com' },
+        { id: 'motox3m', name: 'Moto X3M', icon: '🏍️', category: 'Action', desc: 'Race a motorcycle through obstacle-filled levels.', url: 'https://coolmathgames.com' },
+        { id: 'papas', name: "Papa's Pizzeria", icon: '🍕', category: 'Clicker/Idle', desc: 'Prepare and serve pizza orders for customers.', url: 'https://coolmathgames.com' },
+        { id: 'fireboy', name: 'Fireboy & Watergirl', icon: '🔥', category: 'Puzzle', desc: 'Work together to solve elemental temple puzzles.', url: 'https://coolmathgames.com' },
+        { id: 'fishing', name: 'Tiny Fishing', icon: '🎣', category: 'Clicker/Idle', desc: 'Cast your line, catch fish, and improve your gear.', url: 'https://coolmathgames.com' },
+        { id: 'idlebreakout', name: 'Idle Breakout', icon: '🟣', category: 'Clicker/Idle', desc: 'Break numbered blocks and build an idle score.', url: 'https://coolmathgames.com' },
+        { id: 'tetris', name: 'Tetris', icon: '🟦', category: 'Puzzle', desc: 'Fit falling shapes together and clear full lines.', url: 'https://tetris.com' },
+        { id: 'wordle', name: 'Wordle', icon: '🟩', category: 'Puzzle', desc: 'Guess the daily five-letter word.', url: 'https://nytimes.com' },
+        { id: 'chess', name: 'Chess.com', icon: '♟️', category: 'Puzzle', desc: 'Play chess puzzles and games online.', url: 'https://chess.com' },
+        { id: 'craft', name: 'Infinite Craft', icon: '🧪', category: 'Puzzle', desc: 'Combine discoveries to create surprising items.', url: 'https://neal.fun' },
+        { id: 'smash', name: 'Smash Karts', icon: '🏎️', category: 'Multiplayer', desc: 'Compete in quick multiplayer kart arenas.', url: 'https://smashkarts.io' },
+        { id: 'krunker', name: 'Krunker.io', icon: '🎯', category: 'Action', desc: 'A fast-paced browser arena game.', url: 'https://krunker.io' },
+        { id: 'slither', name: 'Slither.io', icon: '🐍', category: 'Multiplayer', desc: 'Grow your snake in a shared arena.', url: 'http://slither.io' },
+        { id: 'paper', name: 'Paper.io 2', icon: '🟪', category: 'Multiplayer', desc: 'Claim space and expand your territory.', url: 'https://paper-io.com' },
+        { id: 'agar', name: 'Agar.io', icon: '🟠', category: 'Multiplayer', desc: 'Grow your cell by collecting smaller pieces.', url: 'https://agar.io' },
+        { id: 'bloxd', name: 'Bloxd.io', icon: '🧊', category: 'Multiplayer', desc: 'Explore blocky worlds and online minigames.', url: 'https://bloxd.io' },
+        { id: 'shell', name: 'Shell Shockers', icon: '🥚', category: 'Multiplayer', desc: 'A goofy egg-themed online arena game.', url: 'https://shellshock.io' }
+      ];
+
+      let favorites = loadJSON(STORAGE.favorites, []);
+      if (!Array.isArray(favorites)) favorites = [];
+      let activeFilter = 'All';
+      let activeGameSession = null;
+      let gameModalOpen = false;
+      let currentTabSetting = null;
+
+      function loadJSON(key, fallback) {
+        try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
+        catch (error) { console.warn('Could not read saved setting:', key, error); return fallback; }
+      }
+      function safeSave(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); }
+        catch (error) { console.warn('Could not save setting:', key, error); }
+      }
+      function applyTabSetting(setting, save = true) {
+        const title = (setting && typeof setting.title === 'string' && setting.title.trim()) ? setting.title.trim() : 'Free Books';
+        const icon = (setting && typeof setting.icon === 'string' && setting.icon.trim()) ? setting.icon.trim() : defaultIcon;
+        document.title = title;
+        $('#favicon').href = icon;
+        currentTabSetting = { preset: setting.preset || 'custom', title, icon };
+        if (save) safeSave(STORAGE.tab, currentTabSetting);
+      }
+      function initializeTabSettings() {
+        const select = $('#tabPreset');
+        const fields = $('#customTabFields');
+        const saved = loadJSON(STORAGE.tab, { preset: 'freebooks', ...tabPresets.freebooks });
+        const preset = saved && (saved.preset || 'freebooks');
+        if (preset === 'custom') {
+          select.value = 'custom'; fields.classList.add('visible');
+          $('#customTitle').value = saved.title || '';
+          $('#customIcon').value = saved.icon || '';
+          applyTabSetting({ ...saved, preset: 'custom' }, false);
+        } else if (tabPresets[preset]) {
+          select.value = preset;
+          applyTabSetting({ ...tabPresets[preset], preset }, false);
+        } else {
+          select.value = 'freebooks';
+          applyTabSetting({ ...tabPresets.freebooks, preset: 'freebooks' }, false);
+        }
+        select.addEventListener('change', () => {
+          const chosen = select.value;
+          if (chosen === 'custom') {
+            fields.classList.add('visible');
+            $('#customTitle').value = currentTabSetting?.preset === 'custom' ? currentTabSetting.title : '';
+            $('#customIcon').value = currentTabSetting?.preset === 'custom' ? currentTabSetting.icon : '';
+            $('#customTitle').focus();
+            return;
+          }
+          fields.classList.remove('visible');
+          applyTabSetting({ ...tabPresets[chosen], preset: chosen });
+        });
+        $('#applyCustomTab').addEventListener('click', () => {
+          const title = $('#customTitle').value.trim();
+          const icon = $('#customIcon').value.trim();
+          if (!title) { $('#customTitle').focus(); $('#customTitle').setCustomValidity('Enter a tab title.'); $('#customTitle').reportValidity(); $('#customTitle').setCustomValidity(''); return; }
+          if (icon && !/^https?:\/\//i.test(icon) && !/^data:image\//i.test(icon)) { $('#customIcon').focus(); $('#customIcon').setCustomValidity('Use an image URL beginning with http://, https://, or data:image/.'); $('#customIcon').reportValidity(); $('#customIcon').setCustomValidity(''); return; }
+          applyTabSetting({ preset: 'custom', title, icon: icon || defaultIcon });
+          fields.classList.add('visible');
+        });
+      }
+      const availableThemes = ['matrix', 'blue', 'pink', 'purple', 'emerald', 'orange', 'stealth'];
+      function applyTheme(theme, save = true) {
+        const valid = availableThemes.includes(theme) ? theme : 'matrix';
+        document.documentElement.dataset.theme = valid;
+        const browserThemeColor = $('meta[name="theme-color"]');
+        if (browserThemeColor) browserThemeColor.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+        $$('[data-theme-choice]').forEach(button => {
+          const selected = button.dataset.themeChoice === valid;
+          button.setAttribute('aria-pressed', String(selected));
+        });
+        if (save) {
+          try { localStorage.setItem(STORAGE.theme, valid); }
+          catch (error) { console.warn('Theme could not be saved.', error); }
+        }
+      }
+      function setSettingsOpen(open) {
+        $('#settingsPanel').classList.toggle('open', open);
+        $('#settingsButton').setAttribute('aria-expanded', String(open));
+      }
+      function initializeTheme() {
+        let saved = null;
+        try { saved = localStorage.getItem(STORAGE.theme); }
+        catch (error) { console.warn('Saved theme could not be read.', error); }
+        // Upgrade the old palette names smoothly. An old first-run Midnight choice becomes the new Matrix default.
+        const migrations = { midnight: 'matrix', cyber: 'pink' };
+        const restored = migrations[saved] || saved || 'matrix';
+        applyTheme(restored, true);
+
+        $('#themeChoiceGrid').addEventListener('click', event => {
+          const choice = event.target.closest('[data-theme-choice]');
+          if (!choice) return;
+          applyTheme(choice.dataset.themeChoice, true);
+        });
+        $('#settingsButton').addEventListener('click', () => {
+          setSettingsOpen(!$('#settingsPanel').classList.contains('open'));
+        });
+        $('#settingsClose').addEventListener('click', () => setSettingsOpen(false));
+        document.addEventListener('pointerdown', event => {
+          if (!$('#settingsControl').contains(event.target)) setSettingsOpen(false);
+        });
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape') setSettingsOpen(false);
+        });
+      }
+
+      // Matrix-style code rain runs only on the Search Browser view, and pauses when hidden.
+      const matrixCanvas = $('#matrixRainCanvas');
+      const matrixCtx = matrixCanvas.getContext('2d', { alpha: true });
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const matrixGlyphs = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ<>[]{}/*+-';
+      let matrixFrame = 0;
+      let matrixDrops = [];
+      let matrixWidth = 0;
+      let matrixHeight = 0;
+      let matrixRatio = 1;
+      let matrixLastDraw = 0;
+
+      function resizeMatrixCanvas() {
+        const rect = $('#browserView').getBoundingClientRect();
+        matrixRatio = Math.min(window.devicePixelRatio || 1, 2);
+        matrixWidth = Math.max(1, rect.width);
+        matrixHeight = Math.max(1, rect.height);
+        matrixCanvas.width = Math.round(matrixWidth * matrixRatio);
+        matrixCanvas.height = Math.round(matrixHeight * matrixRatio);
+        matrixCtx.setTransform(matrixRatio, 0, 0, matrixRatio, 0, 0);
+        const columns = Math.ceil(matrixWidth / 17);
+        matrixDrops = Array.from({ length: columns }, () => Math.random() * (matrixHeight / 17));
+      }
+      function drawMatrixFrame() {
+        const styles = getComputedStyle(document.documentElement);
+        const rain = styles.getPropertyValue('--rain').trim() || '#42ff91';
+        const head = styles.getPropertyValue('--rain-head').trim() || '#eafff0';
+        const trail = styles.getPropertyValue('--rain-trail').trim() || 'rgba(2,11,7,.19)';
+        matrixCtx.fillStyle = trail;
+        matrixCtx.fillRect(0, 0, matrixWidth, matrixHeight);
+        matrixCtx.font = '14px ui-monospace, SFMono-Regular, Consolas, monospace';
+        matrixCtx.textBaseline = 'top';
+        matrixCtx.shadowBlur = 8;
+        matrixCtx.shadowColor = rain;
+        for (let i = 0; i < matrixDrops.length; i++) {
+          const glyph = matrixGlyphs[Math.floor(Math.random() * matrixGlyphs.length)];
+          const x = i * 17;
+          const y = matrixDrops[i] * 17;
+          matrixCtx.fillStyle = Math.random() > .965 ? head : rain;
+          matrixCtx.fillText(glyph, x, y);
+          if (y > matrixHeight && Math.random() > .975) matrixDrops[i] = Math.random() * -28;
+          else matrixDrops[i] += .45 + Math.random() * .55;
+        }
+        matrixCtx.shadowBlur = 0;
+      }
+      function matrixCanRun() {
+        return $('#coverScreen').classList.contains('cover-hidden') &&
+          $('#browserView').classList.contains('active') && !gameModalOpen && !document.hidden;
+      }
+      function startMatrixRain() {
+        if (matrixFrame || !matrixCanRun()) return;
+        resizeMatrixCanvas();
+        matrixLastDraw = 0;
+        if (reducedMotion.matches) { drawMatrixFrame(); return; }
+        const tick = time => {
+          if (!matrixCanRun()) { matrixFrame = 0; return; }
+          if (time - matrixLastDraw > 45) { drawMatrixFrame(); matrixLastDraw = time; }
+          matrixFrame = window.requestAnimationFrame(tick);
+        };
+        matrixFrame = window.requestAnimationFrame(tick);
+      }
+      function stopMatrixRain() {
+        if (matrixFrame) window.cancelAnimationFrame(matrixFrame);
+        matrixFrame = 0;
+      }
+      window.addEventListener('resize', () => {
+        resizeMatrixCanvas();
+        if (matrixFrame) { stopMatrixRain(); startMatrixRain(); }
+      }, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopMatrixRain(); else startMatrixRain();
+      });
+
+      function switchView(name) {
+        const browserOn = name === 'browser';
+        const gamesOn = name === 'games';
+        $('#browserView').classList.toggle('active', browserOn);
+        $('#gamesView').classList.toggle('active', gamesOn);
+        $('#chatView').classList.toggle('active', name === 'chat');
+        $('#aiView').classList.toggle('active', name === 'ai');
+        $('#browserNav').classList.toggle('active', browserOn);
+        $('#gamesNav').classList.toggle('active', gamesOn);
+        $('#chatNav').classList.toggle('active', name === 'chat');
+        $('#aiNav').classList.toggle('active', name === 'ai');
+        closeNotes();
+        if (browserOn) startMatrixRain(); else stopMatrixRain();
+        if (name === 'chat') initializeChatName();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      $('#browserNav').addEventListener('click', () => switchView('browser'));
+      $('#gamesNav').addEventListener('click', () => switchView('games'));
+      $('#chatNav').addEventListener('click', () => switchView('chat'));
+      $('#aiNav').addEventListener('click', () => switchView('ai'));
+      $('#searchForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const query = $('#webSearch').value.trim();
+        if (!query) { $('#webSearch').focus(); return; }
+        window.open('https://duckduckgo.com/?q=' + encodeURIComponent(query), '_blank', 'noopener,noreferrer');
+      });
+
+
+      // GOAT AI: secure-backend client + local correction memory.
+      // The endpoint must be a server-side function; never put a provider secret in this HTML.
+      const GOAT_AI_ENDPOINT = 'https://hiqlqfoxzmqrjlerrlnf.supabase.co/functions/v1/goat-ai'; // Supabase Edge Function endpoint.
+      const GOAT_AI_MEMORY_KEY = 'goat44-ai-corrections-v1';
+      const GOAT_AI_HISTORY_KEY = 'goat44-ai-history-v1';
+      const goatAiMessages = $('#goatAiMessages');
+      let goatAiHistory = [];
+      let goatAiCorrections = [];
+      try { goatAiCorrections = JSON.parse(localStorage.getItem(GOAT_AI_MEMORY_KEY) || '[]'); if (!Array.isArray(goatAiCorrections)) goatAiCorrections = []; } catch (_) { goatAiCorrections = []; }
+      try { goatAiHistory = JSON.parse(localStorage.getItem(GOAT_AI_HISTORY_KEY) || '[]'); if (!Array.isArray(goatAiHistory)) goatAiHistory = []; } catch (_) { goatAiHistory = []; }
+      function saveGoatAiData() {
+        try { localStorage.setItem(GOAT_AI_MEMORY_KEY, JSON.stringify(goatAiCorrections.slice(-100))); } catch (_) {}
+        try { localStorage.setItem(GOAT_AI_HISTORY_KEY, JSON.stringify(goatAiHistory.slice(-60))); } catch (_) {}
+        $('#goatAiMemoryCount').textContent = goatAiCorrections.length + (goatAiCorrections.length === 1 ? ' saved correction' : ' saved corrections');
+      }
+      function addGoatAiMessage(role, content, feedbackIndex = -1) {
+        const welcome = goatAiMessages.querySelector('.ai-welcome'); if (welcome) welcome.remove();
+        const wrap = document.createElement('div'); wrap.className = 'ai-message' + (role === 'user' ? ' user' : '');
+        const label = document.createElement('span'); label.className = 'ai-message-label'; label.textContent = role === 'user' ? 'You' : 'GOAT AI';
+        const body = document.createElement('div'); body.textContent = content;
+        wrap.append(label, body);
+        if (role === 'assistant' && feedbackIndex >= 0) {
+          const actions = document.createElement('div'); actions.className = 'ai-feedback';
+          const good = document.createElement('button'); good.type = 'button'; good.textContent = '👍 Helpful'; good.addEventListener('click', () => { good.textContent = 'Thanks!'; good.disabled = true; });
+          const fix = document.createElement('button'); fix.type = 'button'; fix.textContent = '✎ Correct this'; fix.addEventListener('click', () => {
+            const correction = window.prompt('What should GOAT AI correct or remember about this answer?');
+            if (!correction || !correction.trim()) return;
+            goatAiCorrections.push({ answer: content.slice(0, 1200), correction: correction.trim().slice(0, 1200), savedAt: new Date().toISOString() });
+            saveGoatAiData(); fix.textContent = 'Correction saved'; fix.disabled = true;
+          });
+          actions.append(good, fix); wrap.append(actions);
+        }
+        goatAiMessages.append(wrap); goatAiMessages.scrollTop = goatAiMessages.scrollHeight;
+      }
+      function restoreGoatAiHistory() {
+        if (!goatAiHistory.length) return;
+        goatAiMessages.innerHTML = '';
+        goatAiHistory.slice(-30).forEach(item => addGoatAiMessage(item.role, item.content, item.role === 'assistant' ? 0 : -1));
+      }
+      restoreGoatAiHistory(); saveGoatAiData();
+      $('#goatAiClear').addEventListener('click', () => {
+        goatAiHistory = []; saveGoatAiData();
+        goatAiMessages.innerHTML = '<div class="ai-welcome"><strong>New GOAT AI conversation 🐐</strong>Your saved corrections remain available when memory is enabled.</div>';
+      });
+      $('#goatAiForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = $('#goatAiInput'); const prompt = input.value.trim(); if (!prompt) return;
+        if (!GOAT_AI_ENDPOINT) {
+          addGoatAiMessage('user', prompt);
+          addGoatAiMessage('assistant', 'GOAT AI’s chat interface is ready, but its AI brain is not connected yet. Next we need to deploy a secure Supabase Edge Function and connect it here. This keeps the AI provider key out of your public website.');
+          goatAiHistory.push({ role:'user', content:prompt }, { role:'assistant', content:'GOAT AI is waiting for its secure backend connection.' }); saveGoatAiData(); input.value = ''; return;
+        }
+        const send = $('#goatAiSend'); send.disabled = true; send.textContent = 'Thinking…';
+        addGoatAiMessage('user', prompt); input.value = '';
+        const prior = goatAiHistory.slice(-12).map(({role,content}) => ({role,content}));
+        try {
+          const response = await fetch(GOAT_AI_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ message:prompt, history:prior, corrections:goatAiCorrections.slice(-30) }) });
+          if (!response.ok) throw new Error('The AI service returned status ' + response.status);
+          const data = await response.json(); const answer = typeof data.answer === 'string' ? data.answer : '';
+          if (!answer) throw new Error('The AI service returned an empty answer.');
+          addGoatAiMessage('assistant', answer, 0);
+          goatAiHistory.push({role:'user',content:prompt},{role:'assistant',content:answer}); saveGoatAiData();
+        } catch (error) { addGoatAiMessage('assistant', 'I could not reach the AI service. Please check that the secure backend is deployed and try again.'); }
+        finally { send.disabled = false; send.textContent = 'Send ↗'; }
+      });
+
+      function updateClock() {
+        const now = new Date();
+        $('#clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      updateClock();
+      const clockInterval = window.setInterval(updateClock, 1000);
+
+      // Notes drawer: local, device-only scratchpad.
+      const notesText = $('#notesText');
+      try { notesText.value = localStorage.getItem(STORAGE.notes) || ''; } catch (error) { notesText.value = ''; }
+      let notesSaveTimer = 0;
+      notesText.addEventListener('input', () => {
+        $('#notesStatus').textContent = 'Saving…';
+        window.clearTimeout(notesSaveTimer);
+        notesSaveTimer = window.setTimeout(() => {
+          try { localStorage.setItem(STORAGE.notes, notesText.value); $('#notesStatus').textContent = 'Saved automatically'; }
+          catch (error) { $('#notesStatus').textContent = 'Could not save'; }
+        }, 220);
+      });
+      function closeNotes() { $('#notesDrawer').classList.remove('open'); $('#notesNav').setAttribute('aria-expanded', 'false'); }
+      $('#notesNav').addEventListener('click', () => {
+        const opening = !$('#notesDrawer').classList.contains('open');
+        $('#notesDrawer').classList.toggle('open', opening);
+        $('#notesNav').setAttribute('aria-expanded', String(opening));
+        if (opening) notesText.focus();
+      });
+
+      // GOAT-44 usernames: Supabase Auth (anonymous) + the existing profiles table.
+      // The publishable key is intended for browser use; database access is protected by RLS.
+      const GOAT44_SUPABASE_URL = 'https://hiqlqfoxzmqrjlerrlnf.supabase.co';
+      const GOAT44_SUPABASE_KEY = 'sb_publishable_kw0lFoisY7vNFlAEOETFgA_81z4Z1XY';
+      const CHAT_SESSION_KEY = 'goat44-supabase-session';
+      let activeChatRoom = 'general';
+      let chatNickname = '';
+      let chatUserId = '';
+      let chatSession = null;
+      let chatNameReady = false;
+      let chatNamePromise = null;
+      let chatMessages = loadJSON(STORAGE.chatMessages, []);
+      if (!Array.isArray(chatMessages)) chatMessages = [];
+
+      function setChatConnection(message, connected) {
+        const status = $('#chatConnectionStatus');
+        if (status) {
+          status.textContent = message;
+          status.style.color = connected ? 'var(--accent)' : 'var(--muted)';
+        }
+      }
+      function saveChatSession(session) {
+        chatSession = session;
+        try { localStorage.setItem(CHAT_SESSION_KEY, JSON.stringify(session)); } catch (error) {}
+      }
+      function readChatSession() {
+        try { return JSON.parse(localStorage.getItem(CHAT_SESSION_KEY) || 'null'); } catch (error) { return null; }
+      }
+      async function supabaseRequest(path, options = {}, token = '') {
+        const headers = Object.assign({
+          'apikey': GOAT44_SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        }, options.headers || {});
+        if (token) headers.Authorization = 'Bearer ' + token;
+        const response = await fetch(GOAT44_SUPABASE_URL + path, Object.assign({}, options, { headers }));
+        const raw = await response.text();
+        let data = null;
+        try { data = raw ? JSON.parse(raw) : null; } catch (error) { data = raw; }
+        if (!response.ok) {
+          const detail = data && (data.message || data.msg || data.error_description || data.error) || 'Request failed (' + response.status + ')';
+          const err = new Error(detail);
+          err.status = response.status;
+          err.code = data && data.code;
+          throw err;
+        }
+        return data;
+      }
+      async function getChatSession() {
+        let saved = readChatSession();
+        if (saved && saved.access_token && saved.user && saved.user.id) {
+          // Refresh when possible; if refresh fails, try the saved access token once.
+          if (saved.refresh_token) {
+            try {
+              const refreshed = await supabaseRequest('/auth/v1/token?grant_type=refresh_token', {
+                method: 'POST', body: JSON.stringify({ refresh_token: saved.refresh_token })
+              });
+              saveChatSession(refreshed);
+              return refreshed;
+            } catch (error) {
+              if (error.status !== 400 && error.status !== 401) throw error;
+            }
+          }
+          try {
+            await supabaseRequest('/auth/v1/user', { method: 'GET' }, saved.access_token);
+            saveChatSession(saved);
+            return saved;
+          } catch (error) {
+            try { localStorage.removeItem(CHAT_SESSION_KEY); } catch (ignored) {}
+          }
+        }
+        // Creates a private anonymous Supabase account for this browser.
+        const fresh = await supabaseRequest('/auth/v1/signup', {
+          method: 'POST', body: JSON.stringify({ data: { app: 'GOAT-44' } })
+        });
+        if (!fresh || !fresh.access_token || !fresh.user || !fresh.user.id) {
+          throw new Error('Supabase did not return an account. Check anonymous sign-ins in Supabase Auth.');
+        }
+        saveChatSession(fresh);
+        return fresh;
+      }
+      async function fetchMyChatProfile() {
+        const rows = await supabaseRequest('/rest/v1/profiles?select=id,nickname&id=eq.' + encodeURIComponent(chatUserId) + '&limit=1', { method: 'GET' }, chatSession.access_token);
+        return Array.isArray(rows) && rows.length ? rows[0] : null;
+      }
+      async function saveNewChatUsername(name) {
+        return await supabaseRequest('/rest/v1/profiles', {
+          method: 'POST',
+          headers: { 'Prefer': 'return=representation' },
+          body: JSON.stringify({ id: chatUserId, nickname: name })
+        }, chatSession.access_token);
+      }
+      async function updateChatUsername(name) {
+        return await supabaseRequest('/rest/v1/profiles?id=eq.' + encodeURIComponent(chatUserId), {
+          method: 'PATCH',
+          headers: { 'Prefer': 'return=representation' },
+          body: JSON.stringify({ nickname: name })
+        }, chatSession.access_token);
+      }
+      function askForChatUsername(initial = '') {
+        return new Promise(resolve => {
+          const overlay = $('#usernameOverlay');
+          const input = $('#usernameInput');
+          const errorBox = $('#usernameError');
+          const submit = $('#usernameSubmit');
+          input.value = initial || '';
+          errorBox.textContent = '';
+          overlay.classList.add('open');
+          setTimeout(() => input.focus(), 30);
+          const cleanup = () => { overlay.classList.remove('open'); $('#usernameForm').removeEventListener('submit', onSubmit); };
+          const onSubmit = event => {
+            event.preventDefault();
+            const name = input.value.trim();
+            if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) { errorBox.textContent = 'Use 3–20 letters, numbers, or underscores.'; return; }
+            cleanup(); resolve(name);
+          };
+          $('#usernameForm').addEventListener('submit', onSubmit);
+        });
+      }
+      function showChatUsername() {
+        $('#chatNicknameLabel').textContent = 'Your username: @' + chatNickname;
+      }
+      async function chooseAndSaveChatUsername(existing = false) {
+        let candidate = await askForChatUsername(chatNickname);
+        while (candidate) {
+          try {
+            if (existing) await updateChatUsername(candidate);
+            else await saveNewChatUsername(candidate);
+            chatNickname = candidate;
+            chatNameReady = true;
+            showChatUsername();
+            setChatConnection('USERNAME: ONLINE', true);
+            renderChatMessages();
+            return true;
+          } catch (error) {
+            const taken = error.code === '23505' || /duplicate|unique/i.test(error.message || '');
+            if (taken) {
+                  candidate = await askForChatUsername(candidate);
+            } else {
+              const overlay = $('#usernameOverlay');
+              overlay.classList.add('open');
+              $('#usernameError').textContent = 'Could not save: ' + error.message;
+              return false;
+            }
+          }
+        }
+        return false;
+      }
+      async function initializeChatName() {
+        if (chatNameReady) { showChatUsername(); renderChatMessages(); return; }
+        if (chatNamePromise) return chatNamePromise;
+        chatNamePromise = (async () => {
+          setChatConnection('CONNECTING…', false);
+          $('#chatNicknameLabel').textContent = 'Your username: Connecting…';
+          try {
+            chatSession = await getChatSession();
+            chatUserId = chatSession.user.id;
+            const profile = await fetchMyChatProfile();
+            if (profile && profile.nickname) {
+              chatNickname = profile.nickname;
+              chatNameReady = true;
+              showChatUsername();
+              setChatConnection('USERNAME: ONLINE', true);
+              renderChatMessages();
+            } else {
+              setChatConnection('CHOOSE USERNAME', false);
+              await chooseAndSaveChatUsername(false);
+            }
+          } catch (error) {
+            setChatConnection('DATABASE OFFLINE', false);
+            $('#chatNicknameLabel').textContent = 'Your username: Not connected';
+            $('#chatMessages').innerHTML = '<div class="chat-empty">Could not connect to the GOAT-44 database. In Supabase, enable Authentication → Sign In / Providers → Anonymous Sign-Ins, then reload this page. Details: ' + escapeHTML(error.message) + '</div>';
+          } finally {
+            chatNamePromise = null;
+          }
+        })();
+        return chatNamePromise;
+      }
+      function renderChatMessages() {
+        const list = $('#chatMessages');
+        const items = chatMessages.filter(item => item && item.room === activeChatRoom).slice(-100);
+        $('#chatRoomTitle').textContent = '# ' + activeChatRoom;
+        $('#chatInput').placeholder = 'Message #' + activeChatRoom + '…';
+        list.innerHTML = items.length ? items.map(item => `<article class="chat-message ${item.name === chatNickname ? 'mine' : ''}"><div class="chat-message-meta"><strong>${escapeHTML(item.name || 'Guest')}</strong><span>${escapeHTML(item.time || '')}</span></div><p>${escapeHTML(item.text || '')}</p></article>`).join('') : '<div class="chat-empty">Welcome to #' + escapeHTML(activeChatRoom) + '. Start the conversation with a message.</div>';
+        list.scrollTop = list.scrollHeight;
+      }
+      $$('#chatView [data-chat-room]').forEach(button => button.addEventListener('click', () => {
+        activeChatRoom = button.dataset.chatRoom;
+        $$('#chatView [data-chat-room]').forEach(item => item.classList.toggle('active', item === button));
+        renderChatMessages();
+      }));
+      $('#changeChatName').addEventListener('click', async () => {
+        await initializeChatName();
+        if (chatNameReady) await chooseAndSaveChatUsername(true);
+      });
+      $('#chatForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const input = $('#chatInput');
+        const message = input.value.trim();
+        if (!message) return;
+        if (!chatNameReady) { initializeChatName(); window.alert('Wait until your GOAT-44 username is connected, then send your message.'); return; }
+        chatMessages.push({ room: activeChatRoom, name: chatNickname, text: message, time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) });
+        chatMessages = chatMessages.slice(-500);
+        safeSave(STORAGE.chatMessages, chatMessages);
+        input.value = '';
+        renderChatMessages();
+      });
+
+      // Games list and live filters.
+      function renderGames() {
+        const query = $('#gameSearch').value.trim().toLowerCase();
+        const visible = games.filter(game => {
+          const matchesText = !query || (game.name + ' ' + game.desc + ' ' + game.category).toLowerCase().includes(query);
+          const matchesFilter = activeFilter === 'All' ||
+            (activeFilter === 'Favorites' ? favorites.includes(game.id) :
+             activeFilter === 'Built-In' ? game.builtin : game.category === activeFilter);
+          return matchesText && matchesFilter;
+        }).sort((a, b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || games.indexOf(a) - games.indexOf(b));
+        const grid = $('#gameGrid');
+        grid.innerHTML = visible.map(game => {
+          const favorite = favorites.includes(game.id);
+          const top = `<div class="game-card-top"><span class="game-icon" aria-hidden="true">${game.icon}</span><button class="favorite-btn ${favorite ? 'is-favorite' : ''}" type="button" data-favorite="${game.id}" aria-label="${favorite ? 'Remove' : 'Add'} ${escapeHTML(game.name)} ${favorite ? 'from' : 'to'} favorites" aria-pressed="${favorite}">★</button></div>`;
+          const body = `<h3>${escapeHTML(game.name)}</h3><p>${escapeHTML(game.desc)}</p><div class="card-footer"><span class="tag">${escapeHTML(game.category)}</span><span class="play-label">${game.builtin ? '▶ Play offline' : '↗ Open game'}</span></div>`;
+          if (game.builtin) return `<article class="game-card" data-game-card="${game.id}">${top}<button class="game-card-link" type="button" data-play="${game.id}" style="text-align:left;background:none;border:0;padding:0;color:inherit">${body}</button></article>`;
+          return `<article class="game-card" data-game-card="${game.id}">${top}<a class="game-card-link" href="${game.url}" target="_blank" rel="noopener noreferrer">${body}</a></article>`;
+        }).join('');
+        $('#emptyGames').classList.toggle('visible', visible.length === 0);
+        grid.querySelectorAll('[data-favorite]').forEach(button => button.addEventListener('click', (event) => {
+          event.preventDefault(); event.stopPropagation();
+          const id = button.dataset.favorite;
+          favorites = favorites.includes(id) ? favorites.filter(item => item !== id) : [...favorites, id];
+          safeSave(STORAGE.favorites, favorites);
+          renderGames();
+        }));
+        grid.querySelectorAll('[data-play]').forEach(button => button.addEventListener('click', () => openBuiltin(button.dataset.play)));
+      }
+      function escapeHTML(value) { return String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]); }
+      $('#gameSearch').addEventListener('input', renderGames);
+      $('#gameFilters').addEventListener('click', event => {
+        const button = event.target.closest('[data-filter]');
+        if (!button) return;
+        activeFilter = button.dataset.filter;
+        $$('#gameFilters .filter-btn').forEach(item => item.classList.toggle('active', item === button));
+        renderGames();
+      });
+      $('#randomGame').addEventListener('click', () => {
+        const visibleCards = $$('#gameGrid [data-game-card]');
+        if (!visibleCards.length) return;
+        const picked = visibleCards[Math.floor(Math.random() * visibleCards.length)];
+        const game = games.find(item => item.id === picked.dataset.gameCard);
+        if (!game) return;
+        if (game.builtin) openBuiltin(game.id);
+        else window.open(game.url, '_blank', 'noopener,noreferrer');
+      });
+      renderGames();
+
+      // Quick launch controls.
+      $$('[data-launch]').forEach(button => button.addEventListener('click', () => openBuiltin(button.dataset.launch)));
+
+      // A game session owns every listener and timer used by one modal game.
+      function createGameSession() {
+        const controller = new AbortController();
+        const intervals = new Set();
+        const timeouts = new Set();
+        const frames = new Set();
+        const cleanups = new Set();
+        let closed = false;
+        return {
+          signal: controller.signal,
+          listen(target, eventName, callback, options = {}) { target.addEventListener(eventName, callback, { ...options, signal: controller.signal }); },
+          interval(callback, delay) {
+            const id = window.setInterval(() => { if (!closed) callback(); }, delay);
+            intervals.add(id); return id;
+          },
+          timeout(callback, delay) {
+            const id = window.setTimeout(() => { timeouts.delete(id); if (!closed) callback(); }, delay);
+            timeouts.add(id); return id;
+          },
+          clearTimeout(id) { window.clearTimeout(id); timeouts.delete(id); },
+          rafLoop(callback) {
+            let id = 0;
+            const tick = (time) => {
+              frames.delete(id);
+              if (closed) return;
+              callback(time);
+              id = window.requestAnimationFrame(tick);
+              frames.add(id);
+            };
+            id = window.requestAnimationFrame(tick);
+            frames.add(id);
+          },
+          onCleanup(callback) { cleanups.add(callback); },
+          cleanup() {
+            if (closed) return;
+            closed = true;
+            controller.abort();
+            intervals.forEach(window.clearInterval); intervals.clear();
+            timeouts.forEach(window.clearTimeout); timeouts.clear();
+            frames.forEach(window.cancelAnimationFrame); frames.clear();
+            cleanups.forEach(callback => { try { callback(); } catch (error) { console.warn('Game cleanup issue:', error); } });
+            cleanups.clear();
+          }
+        };
+      }
+
+      function showModal(title, instructions) {
+        $('#modalGameTitle').textContent = title;
+        $('#gameInstructions').textContent = instructions;
+        $('#gameStage').innerHTML = '';
+        $('#gameActions').innerHTML = '';
+        $('#gameModal').classList.add('open');
+        gameModalOpen = true;
+        stopMatrixRain();
+      }
+      function addAction(label, callback) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'action-btn'; button.textContent = label;
+        button.addEventListener('click', callback);
+        $('#gameActions').appendChild(button);
+        return button;
+      }
+      function stopActiveGame() {
+        if (activeGameSession) activeGameSession.cleanup();
+        activeGameSession = null;
+      }
+      function closeGameModal() {
+        stopActiveGame();
+        gameModalOpen = false;
+        $('#gameModal').classList.remove('open');
+        $('#gameStage').innerHTML = '';
+        $('#gameActions').innerHTML = '';
+        startMatrixRain();
+      }
+      $('#closeGame').addEventListener('click', closeGameModal);
+      $('#gameModal').addEventListener('click', event => { if (event.target === $('#gameModal')) closeGameModal(); });
+      document.addEventListener('keydown', event => {
+        if (gameModalOpen && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(event.key)) event.preventDefault();
+        if (gameModalOpen && event.key === 'Escape') closeGameModal();
+      }, { capture: true });
+
+      function openBuiltin(id) {
+        stopActiveGame();
+        const game = games.find(item => item.id === id && item.builtin);
+        if (!game) return;
+        activeGameSession = createGameSession();
+        const session = activeGameSession;
+        const starters = {
+          snake: startSnake, '2048': start2048, flappy: startFlappy, brick: startBrickBreaker, reaction: startReaction
+        };
+        showModal(game.name, game.desc);
+        starters[id](session);
+      }
+
+      function addCanvas(width = 520, height = 360) {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'game-canvas'; canvas.width = width; canvas.height = height;
+        $('#gameStage').appendChild(canvas);
+        return { canvas, ctx: canvas.getContext('2d') };
+      }
+      function addHUD(leftLabel, rightLabel = '') {
+        const hud = document.createElement('div'); hud.className = 'game-hud';
+        hud.innerHTML = `<span>${leftLabel}</span><span>${rightLabel}</span>`;
+        $('#gameStage').prepend(hud);
+        return hud;
+      }
+
+      // 1. Neon Snake
+      function startSnake(session) {
+        const { canvas, ctx } = addCanvas(480, 360);
+        const hud = addHUD('Score: <strong id="snakeScore">0</strong>', 'Arrows / WASD');
+        let snake, direction, nextDirection, food, score, running;
+        const cell = 20, cols = canvas.width / cell, rows = canvas.height / cell;
+        function reset() {
+          snake = [{ x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
+          direction = { x: 1, y: 0 }; nextDirection = { x: 1, y: 0 }; score = 0; running = true; placeFood(); draw();
+          $('#snakeScore').textContent = score;
+        }
+        function placeFood() {
+          let candidate;
+          do { candidate = { x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows) }; }
+          while (snake.some(part => part.x === candidate.x && part.y === candidate.y));
+          food = candidate;
+        }
+        function draw() {
+          ctx.fillStyle = '#070d1d'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.strokeStyle = 'rgba(89,130,190,.12)';
+          for (let x = 0; x <= canvas.width; x += cell) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+          for (let y = 0; y <= canvas.height; y += cell) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); }
+          ctx.fillStyle = '#ff65ce'; ctx.shadowColor = '#ff65ce'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(food.x*cell+cell/2, food.y*cell+cell/2, cell*.34, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
+          snake.forEach((part, index) => { ctx.fillStyle = index === 0 ? '#8cf7ff' : '#36c6dc'; ctx.shadowColor = '#38e6ff'; ctx.shadowBlur = index === 0 ? 13 : 5; ctx.fillRect(part.x*cell+2, part.y*cell+2, cell-4, cell-4); }); ctx.shadowBlur = 0;
+          if (!running) { ctx.fillStyle = 'rgba(2,6,17,.7)'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.fillStyle = '#fff'; ctx.font = 'bold 30px system-ui'; ctx.textAlign = 'center'; ctx.fillText('Game Over', canvas.width/2, canvas.height/2); ctx.font = '14px system-ui'; ctx.fillText('Press Retry to play again', canvas.width/2, canvas.height/2+28); }
+        }
+        function step() {
+          if (!running) return;
+          direction = nextDirection;
+          const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+          const ate = head.x === food.x && head.y === food.y;
+          const body = ate ? snake : snake.slice(0, -1);
+          if (head.x < 0 || head.x >= cols || head.y < 0 || head.y >= rows || body.some(part => part.x === head.x && part.y === head.y)) { running = false; draw(); return; }
+          snake.unshift(head);
+          if (ate) { score += 10; $('#snakeScore').textContent = score; placeFood(); } else snake.pop();
+          draw();
+        }
+        session.listen(window, 'keydown', event => {
+          const map = { ArrowUp:'up', w:'up', W:'up', ArrowDown:'down', s:'down', S:'down', ArrowLeft:'left', a:'left', A:'left', ArrowRight:'right', d:'right', D:'right' };
+          const move = map[event.key]; if (!move) return;
+          event.preventDefault();
+          const directions = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+          const candidate = directions[move];
+          if (candidate.x !== -direction.x || candidate.y !== -direction.y) nextDirection = candidate;
+        });
+        addAction('↻ Retry', reset);
+        reset(); session.interval(step, 115);
+      }
+
+      // 2. 2048 Offline
+      function start2048(session) {
+        addHUD('Score: <strong id="game2048Score">0</strong>', 'Arrows / WASD');
+        const boardElement = document.createElement('div'); boardElement.className = 'puzzle-board'; boardElement.setAttribute('aria-label', '2048 game board');
+        $('#gameStage').appendChild(boardElement);
+        let board, score;
+        function spawn() {
+          const empty = [];
+          board.forEach((row, y) => row.forEach((value, x) => { if (!value) empty.push({ x, y }); }));
+          if (!empty.length) return;
+          const spot = empty[Math.floor(Math.random() * empty.length)]; board[spot.y][spot.x] = Math.random() < .9 ? 2 : 4;
+        }
+        function render() {
+          boardElement.innerHTML = board.flat().map(value => `<div class="tile" data-value="${value}">${value || ''}</div>`).join('');
+          $('#game2048Score').textContent = score;
+        }
+        function reset() { board = Array.from({length:4}, () => [0,0,0,0]); score = 0; spawn(); spawn(); render(); }
+        function slideLine(line) {
+          const values = line.filter(Boolean); let gained = 0;
+          for (let i = 0; i < values.length - 1; i++) {
+            if (values[i] === values[i+1]) { values[i] *= 2; gained += values[i]; values.splice(i+1,1); }
+          }
+          while (values.length < 4) values.push(0);
+          return { values, gained };
+        }
+        function move(direction) {
+          const before = JSON.stringify(board); let gained = 0;
+          for (let i = 0; i < 4; i++) {
+            let line;
+            if (direction === 'left') line = board[i].slice();
+            if (direction === 'right') line = board[i].slice().reverse();
+            if (direction === 'up') line = board.map(row => row[i]);
+            if (direction === 'down') line = board.map(row => row[i]).reverse();
+            const result = slideLine(line); gained += result.gained;
+            if (direction === 'left') board[i] = result.values;
+            if (direction === 'right') board[i] = result.values.reverse();
+            if (direction === 'up') result.values.forEach((value, index) => { board[index][i] = value; });
+            if (direction === 'down') result.values.reverse().forEach((value, index) => { board[index][i] = value; });
+          }
+          if (before !== JSON.stringify(board)) { score += gained; spawn(); render(); }
+        }
+        session.listen(window, 'keydown', event => {
+          const moves = { ArrowLeft:'left', a:'left', A:'left', ArrowRight:'right', d:'right', D:'right', ArrowUp:'up', w:'up', W:'up', ArrowDown:'down', s:'down', S:'down' };
+          if (!moves[event.key]) return; event.preventDefault(); move(moves[event.key]);
+        });
+        addAction('↻ New Game', reset);
+        reset();
+      }
+
+      // 3. Cyber Flappy
+      function startFlappy(session) {
+        const { canvas, ctx } = addCanvas(520, 360);
+        const hud = addHUD('Score: <strong id="flappyScore">0</strong>', 'Click / Space to flap');
+        let birdY, velocity, pipes, score, started, over, lastTime;
+        const gravity = .34, gap = 118, pipeWidth = 58;
+        function reset() { birdY = 170; velocity = 0; pipes = [{x:canvas.width+40, top:70+Math.random()*100}]; score = 0; started = false; over = false; lastTime = 0; draw(); $('#flappyScore').textContent = score; }
+        function flap() { if (over) return; started = true; velocity = -6.2; }
+        function draw() {
+          const gradient = ctx.createLinearGradient(0,0,0,canvas.height); gradient.addColorStop(0,'#101b46'); gradient.addColorStop(1,'#080d1d'); ctx.fillStyle = gradient; ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.fillStyle = 'rgba(132,160,255,.2)'; for (let i=0;i<28;i++) { const x=(i*83)%canvas.width, y=(i*47)%canvas.height; ctx.fillRect(x,y,2,2); }
+          pipes.forEach(pipe => { ctx.fillStyle='#27d6b4'; ctx.shadowColor='#27d6b4'; ctx.shadowBlur=12; ctx.fillRect(pipe.x,0,pipeWidth,pipe.top); ctx.fillRect(pipe.x,pipe.top+gap,pipeWidth,canvas.height-pipe.top-gap); ctx.shadowBlur=0; });
+          ctx.fillStyle='#ffd45d'; ctx.shadowColor='#ffd45d'; ctx.shadowBlur=14; ctx.beginPath(); ctx.arc(115,birdY,13,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+          if (!started && !over) { ctx.fillStyle='#fff'; ctx.font='bold 22px system-ui'; ctx.textAlign='center'; ctx.fillText('Click or press Space to start',canvas.width/2,canvas.height-28); }
+          if (over) { ctx.fillStyle='rgba(2,5,15,.68)'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.fillStyle='#fff'; ctx.font='bold 30px system-ui'; ctx.textAlign='center'; ctx.fillText('Game Over',canvas.width/2,canvas.height/2); }
+        }
+        function update(time) {
+          if (!started || over) { draw(); return; }
+          const dt = Math.min(2, (time - (lastTime || time)) / 16.67); lastTime = time;
+          velocity += gravity * dt; birdY += velocity * dt;
+          pipes.forEach(pipe => { pipe.x -= 2.65 * dt; if (!pipe.passed && pipe.x + pipeWidth < 115) { pipe.passed=true; score++; $('#flappyScore').textContent=score; } });
+          if (pipes.length && pipes[0].x < -pipeWidth) pipes.shift();
+          if (!pipes.length || pipes[pipes.length-1].x < canvas.width-190) pipes.push({x:canvas.width+5,top:50+Math.random()*150,passed:false});
+          const hitPipe = pipes.some(pipe => 115+13 > pipe.x && 115-13 < pipe.x+pipeWidth && (birdY-13 < pipe.top || birdY+13 > pipe.top+gap));
+          if (birdY < 0 || birdY > canvas.height || hitPipe) over = true;
+          draw();
+        }
+        session.listen(canvas, 'pointerdown', event => { event.preventDefault(); flap(); });
+        session.listen(window, 'keydown', event => { if (event.code === 'Space' || event.key === 'ArrowUp') { event.preventDefault(); flap(); } });
+        addAction('↻ Retry', reset);
+        reset(); session.rafLoop(update);
+      }
+
+      // 4. Brick Breaker
+      function startBrickBreaker(session) {
+        const { canvas, ctx } = addCanvas(520, 360);
+        addHUD('Bricks: <strong id="brickCount">30</strong>', 'Move mouse to steer');
+        let paddleX, ballX, ballY, vx, vy, bricks, running, score;
+        const paddleW = 92, paddleH = 11, brickRows = 5, brickCols = 6, brickW = 69, brickH = 17, brickGap = 9, brickLeft = 25;
+        function reset() {
+          paddleX = canvas.width/2-paddleW/2; ballX=canvas.width/2; ballY=canvas.height-70; vx=3.1; vy=-3.4; running=true; score=0;
+          bricks = Array.from({length:brickRows},(_,row)=>Array.from({length:brickCols},(_,col)=>({x:brickLeft+col*(brickW+brickGap),y:42+row*(brickH+brickGap),alive:true})));
+          $('#brickCount').textContent=30; draw();
+        }
+        function draw() {
+          ctx.fillStyle='#070d1d'; ctx.fillRect(0,0,canvas.width,canvas.height);
+          bricks.flat().forEach((brick,index)=>{ if(!brick.alive)return; ctx.fillStyle=`hsl(${185+Math.floor(index/6)*22} 85% 58%)`; ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=8; ctx.fillRect(brick.x,brick.y,brickW,brickH); }); ctx.shadowBlur=0;
+          ctx.fillStyle='#a78bfa'; ctx.shadowColor='#a78bfa'; ctx.shadowBlur=13; ctx.fillRect(paddleX,canvas.height-27,paddleW,paddleH); ctx.shadowBlur=0;
+          ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ballX,ballY,7,0,Math.PI*2); ctx.fill();
+          if(!running){ ctx.fillStyle='rgba(2,6,17,.68)'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.fillStyle='#fff'; ctx.font='bold 27px system-ui'; ctx.textAlign='center'; ctx.fillText(bricks.flat().every(b=>!b.alive)?'You Win!':'Game Over',canvas.width/2,canvas.height/2); }
+        }
+        function update() {
+          if(!running)return;
+          ballX+=vx; ballY+=vy;
+          if(ballX<7||ballX>canvas.width-7)vx*=-1;
+          if(ballY<7)vy*=-1;
+          if(ballY>canvas.height-36 && ballY<canvas.height-18 && ballX>paddleX-4 && ballX<paddleX+paddleW+4){ vy=-Math.abs(vy); vx=((ballX-(paddleX+paddleW/2))/(paddleW/2))*4.2; }
+          if(ballY>canvas.height+10){running=false;draw();return;}
+          let remaining=0;
+          bricks.flat().forEach(brick=>{ if(!brick.alive)return; remaining++; if(ballX>brick.x && ballX<brick.x+brickW && ballY>brick.y && ballY<brick.y+brickH){brick.alive=false;vy*=-1;remaining--; } });
+          $('#brickCount').textContent=remaining;
+          if(remaining===0)running=false;
+          draw();
+        }
+        session.listen(canvas,'pointermove',event=>{const rect=canvas.getBoundingClientRect();paddleX=Math.max(0,Math.min(canvas.width-paddleW,(event.clientX-rect.left)*(canvas.width/rect.width)-paddleW/2));});
+        session.listen(canvas,'pointerdown',event=>{const rect=canvas.getBoundingClientRect();paddleX=Math.max(0,Math.min(canvas.width-paddleW,(event.clientX-rect.left)*(canvas.width/rect.width)-paddleW/2));});
+        addAction('↻ Retry',reset);
+        reset(); session.interval(update,16);
+      }
+
+      // 5. Reaction Speed Test
+      function startReaction(session) {
+        const hud = addHUD('Best time: <strong id="reactionBest">—</strong>', 'Milliseconds');
+        const pad = document.createElement('div'); pad.className='reaction-pad'; pad.textContent='Click to start'; pad.tabIndex=0; pad.setAttribute('role','button'); pad.setAttribute('aria-label','Reaction timer: click to start');
+        $('#gameStage').appendChild(pad);
+        let state='idle', startedAt=0, best=null, waitTimeout=0;
+        function reset() { session.clearTimeout(waitTimeout); state='idle'; pad.className='reaction-pad'; pad.textContent='Click to start'; }
+        function begin() {
+          if(state==='waiting'){session.clearTimeout(waitTimeout);state='early';pad.className='reaction-pad';pad.textContent='Too soon! Click to try again.';return;}
+          if(state==='ready'){const elapsed=Math.round(performance.now()-startedAt);state='done';pad.className='reaction-pad done';pad.textContent=`${elapsed} ms — Click to retry`;if(best===null||elapsed<best){best=elapsed;$('#reactionBest').textContent=best+' ms';}return;}
+          if(state==='idle'||state==='done'||state==='early'){
+            state='waiting';pad.className='reaction-pad';pad.textContent='Wait for green…';
+            waitTimeout=session.timeout(()=>{state='ready';startedAt=performance.now();pad.className='reaction-pad ready';pad.textContent='CLICK NOW!';},1200+Math.random()*2600);
+          }
+        }
+        session.listen(pad,'click',begin);
+        session.listen(pad,'keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();begin();}});
+        addAction('↻ Reset',reset);
+        reset();
+      }
+
+      // Cover screen and global quick-hide behavior.
+      function showCover() {
+        stopActiveGame();
+        gameModalOpen = false;
+        $('#gameModal').classList.remove('open');
+        $('#gameStage').innerHTML = '';
+        $('#gameActions').innerHTML = '';
+        closeNotes();
+        setSettingsOpen(false);
+        stopMatrixRain();
+        $('#coverScreen').classList.remove('cover-hidden');
+      }
+      function hideCover() {
+        $('#coverScreen').classList.add('cover-hidden');
+        startMatrixRain();
+      }
+      $('#continueButton').addEventListener('click', hideCover);
+      $('#hideButton').addEventListener('click', showCover);
+      document.addEventListener('keydown', event => {
+        if (event.key === '~' || (event.code === 'Backquote' && event.shiftKey)) {
+          event.preventDefault(); showCover();
+        }
+      });
+
+      initializeTabSettings();
+      initializeTheme();
+
+      // Ensure a page unload does not leave game timers or the clock running in this document.
+      window.addEventListener('pagehide', () => {
+        stopActiveGame();
+        window.clearInterval(clockInterval);
+        window.clearTimeout(notesSaveTimer);
+      }, { once: true });
+    })();
+  </script>
+</body>
+</html>
